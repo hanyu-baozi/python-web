@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>数字识别&图像风格转换系统</title>
+        <!-- 移除粒子效果，减少页面加载时间和复杂性 -->
+        <!-- 图标库 -->
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+        /* 全局样式和变量 */
+        :root {
+            --primary-color: #00d4ff;
+            --primary-hover: #00bfff;
+            --secondary-color: #0099ff;
+            --secondary-hover: #007acc;
+            --accent-color: #0077b6;
+            --bg-color: #0a0e27;
+            --card-bg: rgba(16, 20, 40, 0.8);
+            --text-primary: #ffffff;
+            --text-secondary: #b0c4de;
+            --text-light: #708090;
+            --border-color: rgba(0, 212, 255, 0.2);
+            --success-bg: rgba(0, 212, 255, 0.1);
+            --success-text: #00d4ff;
+            --info-bg: rgba(0, 153, 255, 0.1);
+            --info-text: #0099ff;
+            --shadow-sm: 0 1px 3px 0 rgba(0, 212, 255, 0.1), 0 1px 2px 0 rgba(0, 212, 255, 0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0, 212, 255, 0.15), 0 2px 4px -1px rgba(0, 212, 255, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 212, 255, 0.2), 0 4px 6px -2px rgba(0, 212, 255, 0.15);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 212, 255, 0.25), 0 10px 10px -5px rgba(0, 212, 255, 0.2);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --glow: 0 0 15px rgba(0, 212, 255, 0.3);
+            --glow-strong: 0 0 25px rgba(0, 212, 255, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 背景样式 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 背景装饰 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 153, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(0, 119, 182, 0.1) 0%, transparent 50%);
+            z-index: -1;
+            animation: backgroundPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes backgroundPulse {
+            0% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
+        /* 网格线效果 */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 212, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        /* 标题样式 */
+        h1 {
+            color: var(--primary-color);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.025em;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% {
+                text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            }
+            100% {
+                text-shadow: 0 0 30px rgba(0, 212, 255, 0.8);
+            }
+        }
+
+        h2 {
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 1rem 0 0.75rem;
+        }
+
+        h3 {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 1rem 0 0.5rem;
+        }
+
+        /* 容器样式 */
+        .container {
+            background: rgba(16, 20, 40, 0.8);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 1.5rem;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-xl), var(--glow);
+            margin-top: 1.5rem;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .container:hover::before {
+            left: 100%;
+        }
+
+        /* 主布局样式 - 桌面端左右结构 */
+        .main-layout {
+            display: flex;
+            flex-direction: row;
+            gap: 2rem;
+            margin-top: 2rem;
+            align-items: flex-start;
+        }
+
+        /* 左侧导航栏样式 - 桌面端垂直布局 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            flex: 1;
+            min-width: 200px;
+            background: rgba(16, 20, 40, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* 侧边栏标题 */
+        .sidebar-title {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .sidebar-title h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        /* 导航项样式 */
+        .nav-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 1rem;
+            cursor: pointer;
+            border: none;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            box-shadow: var(--shadow-sm);
+            text-align: left;
+        }
+
+        /* 导航项图标 */
+        .nav-icon-large {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: var(--radius-md);
+            color: white;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            box-shadow: var(--glow);
+        }
+
+        /* 导航项内容 */
+        .nav-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* 导航项标题 */
+        .nav-item-title {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0 0 0.375rem 0;
+            transition: color 0.3s ease;
+        }
+
+        /* 导航项描述 */
+        .nav-item-desc {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.3;
+            transition: color 0.3s ease;
+            display: block;
+        }
+
+        /* 导航项激活状态 */
+        .nav-item.active {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-md), var(--glow);
+            transform: translateX(0);
+        }
+
+        .nav-item.active .nav-item-title {
+            color: var(--primary-color);
+        }
+
+        .nav-item.active .nav-item-desc {
+            color: var(--text-primary);
+        }
+
+        .nav-item.active .nav-icon-large {
+            transform: scale(1.1);
+            box-shadow: var(--glow-strong);
+        }
+
+        /* 导航项悬停状态 */
+        .nav-item:hover {
+            background: rgba(0, 212, 255, 0.08);
+            border-color: rgba(0, 212, 255, 0.3);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .nav-item:hover .nav-item-title {
+            color: var(--primary-color);
+        }
+
+        .nav-item:hover .nav-item-desc {
+            color: var(--text-primary);
+        }
+
+        .nav-item:hover .nav-icon-large {
+            transform: scale(1.05);
+            box-shadow: var(--glow);
+        }
+
+        /* 内容区域样式 */
+        .content {
+            flex: 2;
+            min-width: 0;
+        }
+
+        /* 内容标题 */
+        .content-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .content-icon {
+            font-size: 1.25rem;
+            color: var(--primary-color);
+        }
+
+        .content-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .content-description {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+
+        /* 上传容器 */
+        .upload-container {
+            margin-bottom: 1.25rem;
+        }
+
+        /* 上传盒子 */
+        .upload-box {
+            background: rgba(16, 20, 40, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-box h3 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-size: 1.125rem;
+        }
+
+        /* 上传提示 */
+        .upload-hint {
+            margin-top: 0.75rem;
+            font-size: 0.8125rem;
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        /* 转换类型选择 */
+        .conversion-type-section {
+            background: rgba(16, 20, 40, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .conversion-type-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-right: 0.5rem;
+        }
+
+        .conversion-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-md);
+        }
+
+        .conversion-option:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary-color);
+        }
+
+        /* 使用说明 */
+        .usage-section {
+            background: rgba(16, 20, 40, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .usage-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .usage-section h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            font-size: 1.25rem;
+        }
+
+        /* 使用说明列表 */
+        .usage-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .usage-list li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .usage-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 6px;
+            height: 6px;
+            background: var(--primary-color);
+            border-radius: 50%;
+        }
+
+        /* 调整转换类型选择的内联样式 */
+        .conversion-type-section[style] {
+            margin: 2rem 0 !important;
+        }
+
+        /* 移除粒子效果容器样式 */
+
+        /* 标签内容样式 */
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 上传区域样式 */
+        .upload-section {
+            margin: 2rem 0;
+            animation: fadeIn 0.8s ease-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 按钮图标样式 */
+        .btn-icon {
+            margin-right: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* 按钮基础样式 */
+        .custom-file-upload, .upload-btn {
+            position: relative;
+            display: inline-block;
+            padding: 0.875rem 1.75rem;
+            cursor: pointer;
+            color: white;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            font-size: 1rem;
+            font-weight: 500;
+            margin-right: 0.75rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: var(--shadow-md), var(--glow);
+        }
+
+        .custom-file-upload::before, .upload-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .custom-file-upload:hover::before, .upload-btn:hover:not(:disabled)::before {
+            left: 100%;
+        }
+
+        .custom-file-upload:hover, .upload-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-xl), var(--glow-strong);
+            animation: buttonPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes buttonPulse {
+            0%, 100% {
+                box-shadow: var(--shadow-xl), var(--glow-strong);
+            }
+            50% {
+                box-shadow: var(--shadow-lg), var(--glow);
+            }
+        }
+
+        .upload-btn:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: var(--shadow-md), var(--glow);
+        }
+
+        .upload-btn:disabled {
+            background: var(--border-color);
+            color: var(--text-light);
+            cursor: not-allowed;
+            opacity: 0.6;
+            transform: none;
+            box-shadow: none;
+            border-color: transparent;
+        }
+
+        /* 按钮点击波纹效果 */
+        .custom-file-upload, .upload-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .custom-file-upload::after, .upload-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .custom-file-upload:active::after, .upload-btn:active:not(:disabled)::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* 图片预览样式 */
+        #image-container {
+            margin: 2rem 0;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        #image-preview, .style-preview {
+            max-width: 100%;
+            max-height: 350px;
+            border: 2px dashed rgba(0, 212, 255, 0.3);
+            border-radius: var(--radius-lg);
+            background: rgba(16, 20, 40, 0.6);
+            padding: 1.5rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-md);
+            display: block;
+            margin: 0 auto;
+        }
+
+        #image-preview:hover, .style-preview:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-xl), var(--glow);
+            transform: scale(1.02);
+        }
+
+        #image-preview[src]:not([src='']), .style-preview[src]:not([src='']) {
+            border-style: solid;
+            animation: imageAppear 0.6s ease-out;
+        }
+
+        @keyframes imageAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* 音频信息样式 */
+        .audio-info {
+            margin: 2rem 0;
+            padding: 1.25rem;
+            background-color: var(--info-bg);
+            border-radius: var(--radius-md);
+            font-size: 0.9375rem;
+            color: var(--info-text);
+            border-left: 4px solid var(--primary-color);
+            border: 1px solid rgba(0, 153, 255, 0.2);
+            box-shadow: var(--shadow-sm);
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* 结果区域样式 */
+        .result-section {
+            margin: 2rem 0;
+            padding: 2rem;
+            background: rgba(16, 20, 40, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-xl);
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .result-section.show {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            animation: resultAppear 0.8s ease-out;
+        }
+
+        @keyframes resultAppear {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 结果项样式 */
+        .result-item {
+            margin: 1.5rem 0;
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .result-item:nth-child(2) { animation-delay: 0.2s; }
+        .result-item:nth-child(3) { animation-delay: 0.4s; }
+        .result-item:nth-child(4) { animation-delay: 0.6s; }
+
+        .label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .value {
+            color: var(--text-secondary);
+        }
+
+        /* 数字容器样式 */
+        .digits-container {
+            margin: 2rem 0;
+            padding: 1.75rem;
+            background: rgba(16, 20, 40, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        /* 数字项样式 */
+        .digit-item {
+            display: inline-block;
+            margin: 0.75rem;
+            padding: 1.5rem 1.25rem;
+            background: rgba(16, 20, 40, 0.8);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+            border-radius: var(--radius-lg);
+            min-width: 90px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .digit-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .digit-item:hover::before {
+            left: 100%;
+        }
+
+        .digit-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-xl), var(--glow);
+            transform: translateY(-3px) scale(1.05);
+        }
+
+        .digit-item {
+            animation: digitAppear 0.6s ease-out backwards;
+        }
+
+        .digit-item:nth-child(1) { animation-delay: 0.1s; }
+        .digit-item:nth-child(2) { animation-delay: 0.2s; }
+        .digit-item:nth-child(3) { animation-delay: 0.3s; }
+        .digit-item:nth-child(4) { animation-delay: 0.4s; }
+        .digit-item:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes digitAppear {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .digit-label {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            display: block;
+            font-weight: 500;
+        }
+
+        .digit-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 0.25rem 0;
+            text-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+            animation: digitGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes digitGlow {
+            0% {
+                text-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+            }
+            100% {
+                text-shadow: 0 0 25px rgba(0, 212, 255, 0.8);
+            }
+        }
+
+        .digit-prob {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            display: block;
+        }
+
+        /* 错误信息样式 */
+        .error {
+            color: #ff6b6b;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: var(--radius-md);
+            border-left: 4px solid #ff6b6b;
+            font-weight: 500;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            box-shadow: var(--shadow-sm);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* 加载动画样式 */
+        .loading {
+            display: none;
+            margin: 2rem 0;
+            padding: 3rem;
+            text-align: center;
+            background: rgba(16, 20, 40, 0.6);
+            border-radius: var(--radius-lg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: var(--shadow-md);
+        }
+
+        .loading.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .loading p {
+            color: var(--primary-color);
+            font-size: 1rem;
+            margin-top: 1.5rem;
+            font-weight: 500;
+        }
+
+        /* 自定义加载动画 */
+        .spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(0, 212, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            border-right-color: var(--secondary-color);
+            animation: spin 1s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 音频结果样式 */
+        .audio-result {
+            margin: 2rem 0;
+            padding: 2.5rem;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(0, 153, 255, 0.1));
+            border-radius: var(--radius-lg);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            box-shadow: var(--shadow-xl), var(--glow);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            backdrop-filter: blur(10px);
+            animation: resultPulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes resultPulse {
+            0% {
+                box-shadow: var(--shadow-xl), var(--glow);
+            }
+            100% {
+                box-shadow: var(--shadow-lg), var(--glow-strong);
+            }
+        }
+
+        /* 风格转换区域样式 */
+        .conversion-type-section {
+            margin: 1.25rem 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding: 1rem;
+            background: rgba(16, 20, 40, 0.6);
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .conversion-type-section label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 0.4rem 0.875rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .conversion-type-section label:hover {
+            color: var(--primary-color);
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .conversion-type-section input[type="radio"] {
+            accent-color: var(--primary-color);
+            width: 1rem;
+            height: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .conversion-type-section input[type="radio"]:checked {
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* 风格转换结果样式 */
+        .style-result-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .style-result-item {
+            text-align: center;
+            margin: 1rem;
+            flex: 1;
+            min-width: 300px;
+            padding: 1.5rem;
+            background: rgba(16, 20, 40, 0.6);
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .style-result-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: var(--shadow-xl), var(--glow);
+            transform: translateY(-5px);
+        }
+
+        .style-result-item img {
+            max-width: 100%;
+            max-height: 400px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin: 1rem auto;
+            display: block;
+        }
+
+        .style-result-item img:hover {
+            box-shadow: var(--shadow-xl), var(--glow);
+            transform: scale(1.05);
+        }
+
+        /* 下载按钮样式 */
+        #download-link {
+            display: inline-block;
+            margin-top: 1rem;
+            text-decoration: none;
+        }
+
+        /* 响应式设计 */
+        /* 移动端响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            h3 {
+                font-size: 1.25rem;
+            }
+
+            /* 主布局响应式 - 手机端上下结构 */
+            .main-layout {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            /* 内容标题响应式 - 手机端居中显示 */
+            .content-header {
+                justify-content: center;
+                text-align: center;
+            }
+
+            /* 内容区域响应式 - 手机端居中显示 */
+            .content {
+                width: 100%;
+                text-align: center;
+            }
+
+            /* 上传盒子响应式 - 手机端居中显示 */
+            .upload-box {
+                text-align: center;
+            }
+
+            /* 结果区域响应式 - 手机端居中显示 */
+            .result-section {
+                text-align: center;
+            }
+
+            /* 数字容器响应式 - 手机端居中显示 */
+            .digits-container {
+                text-align: center;
+            }
+
+            /* 导航栏响应式 - 手机端水平排列，居中显示 */
+            .sidebar {
+                flex-direction: row;
+                justify-content: center;
+                align-items: center;
+                min-width: auto;
+                width: 100%;
+                padding: 0.75rem;
+                overflow-x: auto;
+                gap: 0.75rem;
+                margin-bottom: 1rem;
+            }
+
+            .sidebar-title {
+                display: none;
+            }
+
+            .nav-item {
+                flex-shrink: 0;
+                padding: 0.75rem;
+                font-size: 0.875rem;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                min-width: 80px;
+            }
+
+            .nav-item-content {
+                text-align: center;
+            }
+
+            .nav-icon-large {
+                width: 40px;
+                height: 40px;
+                font-size: 1.25rem;
+                margin-bottom: 0.375rem;
+            }
+
+            .nav-item-title {
+                font-size: 0.8125rem;
+                margin: 0;
+            }
+
+            .nav-item-desc {
+                display: none;
+            }
+
+
+
+            /* 上传区域响应式 */
+            .upload-container {
+                margin-bottom: 1.5rem;
+            }
+
+            .upload-box {
+                padding: 1.5rem;
+            }
+
+            .upload-section {
+                flex-direction: column;
+                gap: 0.875rem;
+            }
+
+            .custom-file-upload, .upload-btn {
+                width: 100%;
+                margin-right: 0;
+                padding: 0.875rem;
+                font-size: 0.9375rem;
+            }
+
+            .btn-icon {
+                margin-right: 0.5rem;
+            }
+
+            /* 数字项响应式 */
+            .digit-item {
+                min-width: 70px;
+                padding: 1rem 0.75rem;
+                margin: 0.375rem;
+            }
+
+            .digit-value {
+                font-size: 1.75rem;
+            }
+
+            /* 结果区域响应式 */
+            .result-section {
+                padding: 1.25rem;
+                margin: 1.5rem 0;
+            }
+
+            /* 音频结果响应式 */
+            .audio-result {
+                padding: 1.25rem;
+                font-size: 1.375rem;
+                margin: 1.5rem 0;
+            }
+
+            /* 风格转换响应式 */
+            .style-result-container {
+                flex-direction: column;
+                gap: 1.25rem;
+                margin: 1.5rem 0;
+            }
+
+            .style-result-item {
+                min-width: auto;
+                width: 100%;
+                padding: 1.25rem;
+            }
+
+            /* 转换类型选择响应式 */
+            .conversion-type-section {
+                flex-direction: column;
+                gap: 0.875rem;
+                text-align: center;
+                padding: 1.25rem;
+                margin: 1.5rem 0;
+            }
+
+            /* 使用说明响应式 */
+            .usage-section {
+                padding: 1.25rem;
+                margin: 1.5rem 0;
+            }
+
+            .usage-section h3 {
+                font-size: 1.125rem;
+            }
+
+            .usage-list li {
+                font-size: 0.875rem;
+                margin-bottom: 0.625rem;
+            }
+
+            /* 粒子效果优化 */
+            #particles-js {
+                display: none;
+            }
+        }
+
+        /* 平板设备响应式设计 */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            body {
+                padding: 1.5rem;
+            }
+
+            .container {
+                padding: 2rem;
+            }
+
+            .digit-item {
+                min-width: 80px;
+                padding: 1.25rem 1rem;
+            }
+
+            .style-result-item {
+                min-width: 280px;
+            }
+        }
+
+        /* 小屏手机响应式设计 */
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            h2 {
+                font-size: 1.375rem;
+            }
+
+            h3 {
+                font-size: 1.125rem;
+            }
+
+            .container {
+                padding: 1.25rem;
+            }
+
+            .digit-item {
+                min-width: 60px;
+                padding: 0.875rem 0.625rem;
+            }
+
+            .digit-value {
+                font-size: 1.5rem;
+            }
+
+            .btn-icon {
+                margin-right: 0.375rem;
+                font-size: 1rem;
+            }
+        }
+
+        /* 辅助文本样式 */
+        p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>数字识别&图像风格转换系统</h1>
+        <p>支持图片数字识别&风格转换&音频数字识别</p>
+        
+        <div class="main-layout">
+            <!-- 左侧导航栏 -->
+            <nav class="sidebar">
+                <div class="sidebar-title">
+                    <i class="fas fa-tools"></i>
+                    <h3>选择功能</h3>
+                </div>
+                <button class="nav-item active" data-tab="image">
+                    <div class="nav-icon-large"><i class="fas fa-image"></i></div>
+                    <div class="nav-item-content">
+                        <h4 class="nav-item-title">图像识别系统</h4>
+                        <p class="nav-item-desc">基于卷积神经网络的数字识别系统，能够准确识别图片中的数字序列</p>
+                    </div>
+                </button>
+                <button class="nav-item" data-tab="audio">
+                    <div class="nav-icon-large"><i class="fas fa-microphone"></i></div>
+                    <div class="nav-item-content">
+                        <h4 class="nav-item-title">音频识别系统</h4>
+                        <p class="nav-item-desc">基于循环神经网络的音频识别系统，支持数字音频识别</p>
+                    </div>
+                </button>
+                <button class="nav-item" data-tab="style">
+                    <div class="nav-icon-large"><i class="fas fa-palette"></i></div>
+                    <div class="nav-item-content">
+                        <h4 class="nav-item-title">风格转换系统</h4>
+                        <p class="nav-item-desc">使用CycleGAN进行油画与现实风景的风格转换</p>
+                    </div>
+                </button>
+            </nav>
+            
+            <!-- 主要内容区域 -->
+            <main class="content">
+                <!-- 图片识别内容 -->
+                <div id="image" class="tab-content active">
+                    <!-- 功能标题 -->
+                    <div class="content-header">
+                        <i class="fas fa-image content-icon"></i>
+                        <h2 class="content-title">图像识别系统</h2>
+                    </div>
+                    
+                    <!-- 功能描述 -->
+                    <p class="content-description">上传一张包含数字的图片，系统将自动识别图片中的数字序列。</p>
+                    
+                    <!-- 上传区域 -->
+                    <div class="upload-container">
+                        <div class="upload-box">
+                            <h3>选择图片文件</h3>
+                            <div class="upload-section">
+                                <input type="file" id="image-file-input" class="file-input" accept="image/*">
+                                <label for="image-file-input" class="custom-file-upload">
+                                    <i class="fas fa-image btn-icon"></i>选择图片
+                                </label>
+                                <button id="image-upload-btn" class="upload-btn" disabled>
+                                    <i class="fas fa-upload btn-icon"></i>上传识别
+                                </button>
+                            </div>
+                            <p class="upload-hint">支持 JPG、PNG、BMP 格式，图片会自动调整大小进行处理</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 加载状态 -->
+                    <div class="loading" id="image-loading">
+                        <div class="spinner"></div>
+                        <p>正在识别中...</p>
+                    </div>
+                    
+                    <!-- 图片预览 -->
+                    <div id="image-container">
+                        <img id="image-preview" src="" alt="图片预览">
+                    </div>
+                    
+                    <!-- 错误信息 -->
+                    <div class="error" id="image-error"></div>
+                    
+                    <!-- 识别结果 -->
+                    <div class="result-section" id="image-result">
+                        <h2>识别结果</h2>
+                        
+                        <div class="result-item">
+                            <span class="label">预测数字长度：</span>
+                            <span class="value" id="image-length">-</span>
+                            <span class="value" id="image-length-prob"></span>
+                        </div>
+                        
+                        <div class="digits-container">
+                            <h3>预测数字序列</h3>
+                            <div id="image-digits-result">
+                                <!-- 数字结果将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 音频识别内容 -->
+                <div id="audio" class="tab-content">
+                    <!-- 功能标题 -->
+                    <div class="content-header">
+                        <i class="fas fa-microphone content-icon"></i>
+                        <h2 class="content-title">音频识别系统</h2>
+                    </div>
+                    
+                    <!-- 功能描述 -->
+                    <p class="content-description">上传一段包含单个数字的WAV音频文件，系统将自动识别音频中的数字。</p>
+                    
+                    <!-- 上传区域 -->
+                    <div class="upload-container">
+                        <div class="upload-box">
+                            <h3>选择音频文件</h3>
+                            <div class="upload-section">
+                                <input type="file" id="audio-file-input" class="file-input" accept=".wav">
+                                <label for="audio-file-input" class="custom-file-upload">
+                                    <i class="fas fa-music btn-icon"></i>选择WAV音频
+                                </label>
+                                <button id="audio-upload-btn" class="upload-btn" disabled>
+                                    <i class="fas fa-upload btn-icon"></i>上传识别
+                                </button>
+                            </div>
+                            <p class="upload-hint">支持 WAV 格式音频文件，建议时长 1-3 秒</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 音频信息 -->
+                    <div class="audio-info" id="audio-info"></div>
+                    
+                    <!-- 音频播放器 -->
+                    <div class="audio-player" id="audio-player" style="margin: 2rem 0;">
+                        <audio id="audio-element" controls style="width: 100%; max-width: 500px; border-radius: var(--radius-md); box-shadow: var(--shadow-md);"></audio>
+                    </div>
+                    
+                    <!-- 加载状态 -->
+                    <div class="loading" id="audio-loading">
+                        <div class="spinner"></div>
+                        <p>正在识别中...</p>
+                    </div>
+                    
+                    <!-- 错误信息 -->
+                    <div class="error" id="audio-error"></div>
+                    
+                    <!-- 识别结果 -->
+                    <div class="result-section" id="audio-result">
+                        <h2>识别结果</h2>
+                        
+                        <div class="audio-result">
+                            <span class="label">预测数字：</span>
+                            <span class="digit-value" id="audio-digit">-</span>
+                            <div class="digit-prob">置信度：<span id="audio-prob">-</span>%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 风格转换内容 -->
+                <div id="style" class="tab-content">
+                    <!-- 功能标题 -->
+                    <div class="content-header">
+                        <i class="fas fa-palette content-icon"></i>
+                        <h2 class="content-title">风格转换系统</h2>
+                    </div>
+                    
+                    <!-- 功能描述 -->
+                    <p class="content-description">使用CycleGAN进行油画与现实风景的风格转换。</p>
+                    
+                    <!-- 上传区域 -->
+                    <div class="upload-container">
+                        <div class="upload-box">
+                            <h3>选择图片文件</h3>
+                            <div class="upload-section">
+                                <input type="file" id="style-file-input" class="file-input" accept="image/*">
+                                <label for="style-file-input" class="custom-file-upload">
+                                    <i class="fas fa-image btn-icon"></i>选择图片
+                                </label>
+                                <button id="style-upload-btn" class="upload-btn" disabled>
+                                    <i class="fas fa-magic btn-icon"></i>执行转换
+                                </button>
+                            </div>
+                            <p class="upload-hint">支持 JPG、PNG、BMP 格式，图片会自动调整大小进行处理</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 转换类型选择 -->
+                    <div class="conversion-type-section">
+                        <label class="conversion-type-label">转换类型：</label>
+                        <label class="conversion-option">
+                            <input type="radio" name="conversion-type" value="real_to_painting" checked>
+                            现实风景 → 水彩
+                        </label>
+                        <label class="conversion-option">
+                            <input type="radio" name="conversion-type" value="painting_to_real">
+                            现实风景 → 油画 
+                        </label>
+                    </div>
+                    
+                    <!-- 模型版本选择 -->
+                    <div class="conversion-type-section">
+                        <label class="conversion-type-label">模型版本：</label>
+                        <label class="conversion-option">
+                            <input type="radio" name="model-version" value="epoch_1">
+                            epoch_1
+                        </label>
+                        <label class="conversion-option">
+                            <input type="radio" name="model-version" value="epoch_100">
+                            epoch_100
+                        </label>
+                        <label class="conversion-option">
+                            <input type="radio" name="model-version" value="epoch_120">
+                            epoch_120
+                        </label>
+                        <label class="conversion-option">
+                            <input type="radio" name="model-version" value="epoch_150">
+                            epoch_150
+                        </label>
+                        <label class="conversion-option">
+                            <input type="radio" name="model-version" value="epoch_200" checked>
+                            epoch_200
+                        </label>
+                    </div>
+                    
+                    <!-- 加载状态 -->
+                    <div class="loading" id="style-loading">
+                        <div class="spinner"></div>
+                        <p>正在进行风格转换...</p>
+                    </div>
+                    
+                    <!-- 错误信息 -->
+                    <div class="error" id="style-error"></div>
+                    
+                    <!-- 转换结果 -->
+                    <div class="result-section" id="style-result">
+                        <h2>转换结果</h2>
+                        <div class="style-result-container">
+                            <div class="style-result-item">
+                                <h3>原始图片</h3>
+                                <img id="style-original" src="" alt="原始图片" class="style-preview">
+                            </div>
+                            <div class="style-result-item">
+                                <h3>转换后图片</h3>
+                                <img id="style-transformed" src="" alt="转换后图片" class="style-preview">
+                                <div style="margin-top: 1rem;">
+                                    <a id="download-link" href="" download class="upload-btn">
+                                        <i class="fas fa-download btn-icon"></i>下载转换结果
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 使用说明区域 - 占满宽度 -->
+        <div id="image-usage" class="usage-section active">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul class="usage-list">
+                <li>1. 选择一张包含数字的图片</li>
+                <li>2. 点击"上传识别"按钮</li>
+                <li>3. 系统将自动识别图片中的数字序列</li>
+                <li>4. 查看识别结果和置信度</li>
+            </ul>
+        </div>
+        
+        <div id="audio-usage" class="usage-section">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul class="usage-list">
+                <li>1. 选择一段包含单个数字的WAV音频文件</li>
+                <li>2. 点击"上传识别"按钮</li>
+                <li>3. 系统将自动识别音频中的数字</li>
+                <li>4. 查看识别结果和置信度</li>
+            </ul>
+        </div>
+        
+        <div id="style-usage" class="usage-section">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul class="usage-list">
+                <li>1. 选择一张你想要转换风格的图片</li>
+                <li>2. 选择转换类型（现实风景 → 水彩 或 现实风景 → 油画）</li>
+                <li>3. 点击"执行转换"按钮</li>
+                <li>4. 系统将自动进行风格转换</li>
+                <li>5. 对比查看原始图片和转换后的图片</li>
+                <li>6. 可下载转换结果</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        // 顶部导航切换
+        const navItems = document.querySelectorAll('.nav-item');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const usageSections = document.querySelectorAll('.usage-section');
+        
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const targetTab = item.getAttribute('data-tab');
+                
+                // 移除所有激活状态
+                navItems.forEach(nav => nav.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                usageSections.forEach(section => section.classList.remove('active'));
+                
+                // 添加当前激活状态
+                item.classList.add('active');
+                document.getElementById(targetTab).classList.add('active');
+                document.getElementById(targetTab + '-usage').classList.add('active');
+            });
+        });
+        
+        // 页面加载完成后的淡入效果
+        window.addEventListener('load', () => {
+            document.body.style.opacity = '0';
+            document.body.style.transition = 'opacity 0.8s ease-in-out';
+            setTimeout(() => {
+                document.body.style.opacity = '1';
+            }, 100);
+        });
+        
+        // 图片识别相关变量
+        const imageFileInput = document.getElementById('image-file-input');
+        const imageUploadBtn = document.getElementById('image-upload-btn');
+        const imagePreview = document.getElementById('image-preview');
+        const imageLoading = document.getElementById('image-loading');
+        const imageError = document.getElementById('image-error');
+        const imageResult = document.getElementById('image-result');
+        const imageLengthElement = document.getElementById('image-length');
+        const imageLengthProbElement = document.getElementById('image-length-prob');
+        const imageDigitsResultElement = document.getElementById('image-digits-result');
+        
+        // 预览图片
+        imageFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    imageUploadBtn.disabled = false;
+                    imageError.textContent = '';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // 上传图片并识别
+        imageUploadBtn.addEventListener('click', function() {
+            const file = imageFileInput.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // 显示加载状态
+            imageLoading.classList.add('show');
+            imageError.textContent = '';
+            imageResult.classList.remove('show');
+            
+            // 发送请求
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                imageLoading.classList.remove('show');
+                
+                if (data.error) {
+                    imageError.textContent = '识别失败：' + data.error;
+                } else {
+                    // 显示结果
+                    imageLengthElement.textContent = data.length;
+                    imageLengthProbElement.textContent = `(${data.length_prob.toFixed(2) * 100}%)`;
+                    
+                    // 生成数字序列
+                    imageDigitsResultElement.innerHTML = '';
+                    for (let i = 0; i < 5; i++) {
+                        const digitItem = document.createElement('div');
+                        digitItem.className = 'digit-item';
+                        
+                        digitItem.innerHTML = `
+                            <div class="digit-label">位置 ${i+1}</div>
+                            <div class="digit-value">${data.digits[i] !== undefined && data.digits[i] !== null ? data.digits[i] : '-'}</div>
+                            <div class="digit-prob">${data.digits_probs[i].toFixed(2) * 100}%</div>
+                        `;
+                        
+                        imageDigitsResultElement.appendChild(digitItem);
+                    }
+                    
+                    imageResult.classList.add('show');
+                }
+            })
+            .catch(err => {
+                imageLoading.classList.remove('show');
+                imageError.textContent = '识别失败：网络错误或服务器问题';
+                console.error(err);
+            });
+        });
+        
+        // 音频识别相关变量
+        const audioFileInput = document.getElementById('audio-file-input');
+        const audioUploadBtn = document.getElementById('audio-upload-btn');
+        const audioInfo = document.getElementById('audio-info');
+        const audioLoading = document.getElementById('audio-loading');
+        const audioError = document.getElementById('audio-error');
+        const audioResult = document.getElementById('audio-result');
+        const audioDigitElement = document.getElementById('audio-digit');
+        const audioProbElement = document.getElementById('audio-prob');
+        const audioElement = document.getElementById('audio-element');
+        const audioPlayer = document.getElementById('audio-player');
+        
+        // 隐藏初始状态的音频播放器
+        audioPlayer.style.display = 'none';
+        
+        // 音频文件选择
+        audioFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                audioInfo.textContent = `已选择音频文件：${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+                
+                // 显示音频播放器并设置音频源
+                const audioURL = URL.createObjectURL(file);
+                audioElement.src = audioURL;
+                audioPlayer.style.display = 'block';
+                
+                audioUploadBtn.disabled = false;
+                audioError.textContent = '';
+            }
+        });
+        
+        // 上传音频并识别
+        audioUploadBtn.addEventListener('click', function() {
+            const file = audioFileInput.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // 显示加载状态
+            audioLoading.classList.add('show');
+            audioError.textContent = '';
+            audioResult.classList.remove('show');
+            
+            // 发送请求
+            fetch('/predict_audio', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                audioLoading.classList.remove('show');
+                
+                if (data.error) {
+                    audioError.textContent = '识别失败：' + data.error;
+                } else {
+                    // 显示结果
+                    audioDigitElement.textContent = data.digit;
+                    audioProbElement.textContent = (data.prob * 100).toFixed(2);
+                    audioResult.classList.add('show');
+                }
+            })
+            .catch(err => {
+                audioLoading.classList.remove('show');
+                audioError.textContent = '识别失败：网络错误或服务器问题';
+                console.error(err);
+            });
+        });
+        
+        // 风格转换相关变量
+        const styleFileInput = document.getElementById('style-file-input');
+        const styleUploadBtn = document.getElementById('style-upload-btn');
+        const styleLoading = document.getElementById('style-loading');
+        const styleError = document.getElementById('style-error');
+        const styleResult = document.getElementById('style-result');
+        const styleOriginal = document.getElementById('style-original');
+        const styleTransformed = document.getElementById('style-transformed');
+        const downloadLink = document.getElementById('download-link');
+        
+        // 保存原始图片的DataURL
+        let originalImageDataURL = '';
+        
+        // 预览风格转换图片
+        styleFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    originalImageDataURL = e.target.result;
+                    styleOriginal.src = originalImageDataURL;
+                    styleOriginal.style.display = 'block';
+                    styleUploadBtn.disabled = false;
+                    styleError.textContent = '';
+                    // 隐藏之前的结果
+                    styleResult.classList.remove('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // 上传图片并执行风格转换
+        styleUploadBtn.addEventListener('click', function() {
+            const file = styleFileInput.files[0];
+            if (!file) return;
+            
+            // 获取转换类型
+            const conversionType = document.querySelector('input[name="conversion-type"]:checked').value;
+            // 获取模型版本
+            const modelVersion = document.querySelector('input[name="model-version"]:checked').value;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('conversion_type', conversionType);
+            formData.append('model_version', modelVersion);
+            
+            // 显示加载状态
+            styleLoading.classList.add('show');
+            styleError.textContent = '';
+            styleResult.classList.remove('show');
+            
+            // 发送请求
+            fetch('/transform', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                styleLoading.classList.remove('show');
+                
+                if (data.error) {
+                    styleError.textContent = '风格转换失败：' + data.error;
+                } else {
+                    // 显示结果
+                    styleOriginal.src = originalImageDataURL;
+                    styleTransformed.src = '/outputs/' + data.output_filename;
+                    downloadLink.href = '/outputs/' + data.output_filename;
+                    styleResult.classList.add('show');
+                }
+            })
+            .catch(err => {
+                styleLoading.classList.remove('show');
+                styleError.textContent = '风格转换失败：网络错误或服务器问题';
+                console.error(err);
+            });
+        });
+    </script>
+</body>
+</html>
